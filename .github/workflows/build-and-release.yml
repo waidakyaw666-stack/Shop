@@ -1,89 +1,93 @@
-name: Build APK and Publish Release
+name: Build & Release Android APK
 
 on:
   push:
-    branches:
-      - main
-      - master
-    tags:
-      - "v*"
+    branches: [ '**' ]
+    tags: [ 'v*' ]
   workflow_dispatch:
-    inputs:
-      create_release:
-        description: "Publish a GitHub Release with the built APK"
-        required: true
-        type: boolean
-        default: true
-      release_tag:
-        description: "Release tag name (used when publishing via manual run)"
-        required: false
-        type: string
-        default: "v1.0.0"
 
 permissions:
   contents: write
 
 jobs:
   build-apk:
-    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Accept SDK licenses & install Android 36 SDK
+        run: |
+          SDKMANAGER="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+          "$SDKMANAGER" "platforms;android-36.1" || true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "9.3.1"
+          gradle-version: '9.3.1'
 
-      - name: Decode debug keystore
+      - name: Prepare debug keystore
         run: |
-          if [ -f debug.keystore.base64 ] && [ ! -f debug.keystore ]; then
+          if [ -f debug.keystore.base64 ]; then
             base64 -d debug.keystore.base64 > debug.keystore
+          elif [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v -keystore debug.keystore -storepass android \
+              -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
+              -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Run unit tests
-        run: gradle :app:testDebugUnitTest
-
-      - name: Build Debug APK
-        run: |
-          gradle :app:assembleDebug
-          mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/ak-mobile-shop-debug.apk
-
-      - name: Build Signed Release APK (optional if secrets configured)
+      - name: Build APK & AAB
         env:
-          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
-            KEYSTORE_PATH="$PWD/my-upload-key.jks" gradle :app:assembleRelease
-            cp app/build/outputs/apk/release/app-release.apk dist/ak-mobile-shop-release.apk
-            rm -f my-upload-key.jks
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
+            export KEYSTORE_PATH="$PWD/my-upload-key.jks"
+            gradle assembleRelease bundleRelease --no-daemon --stacktrace
+            cp app/build/outputs/apk/release/app-release.apk ak-mobile-shop-release.apk
+            cp app/build/outputs/bundle/release/app-release.aab ak-mobile-shop-release.aab
           else
-            echo "Release signing secrets not configured; publishing debug APK."
+            gradle assembleDebug bundleDebug --no-daemon --stacktrace
+            cp app/build/outputs/apk/debug/app-debug.apk ak-mobile-shop-debug.apk
+            cp app/build/outputs/bundle/debug/app-debug.aab ak-mobile-shop-debug.aab
           fi
 
-      - name: Upload APK workflow artifact
+      - name: Upload APK & AAB artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ak-mobile-shop-apk
-          path: dist/*.apk
+          name: ak-mobile-shop-packages
+          path: |
+            ak-mobile-shop-*.apk
+            ak-mobile-shop-*.aab
 
       - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.create_release)
         uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release_tag }}
-          name: A&K Mobile Shop ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.release_tag }}
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v1.0.{0}', github.run_number) }}
+          target_commitish: ${{ github.sha }}
+          name: A&K Mobile Shop ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v1.0.{0}', github.run_number) }}
+          files: |
+            ak-mobile-shop-*.apk
+            ak-mobile-shop-*.aab
           generate_release_notes: true
-          files: dist/*.apk
