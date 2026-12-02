@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">A&amp;K Mobile Shop</string>
+    <string name="brand_tagline">Flagship Smartphones &amp; Express Delivery</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="nav_catalog">Shop</string>
+    <string name="nav_cart">Cart</string>
+    <string name="nav_orders">Orders</string>
+    <string name="nav_alerts">Alerts</string>
+    <string name="nav_admin">Admin</string>
+    <string name="cd_brand_hero">A&amp;K Mobile Shop flagship smartphone showcase</string>
+    <string name="cd_product_image">Smartphone product photo</string>
+    <string name="cd_empty_orders">Order status illustration</string>
+    <string name="cd_notifications">Notifications</string>
+    <string name="cd_sign_out">Sign out of account</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "A&K Mobile Shop",
+  "description": "Phone shop for browsing catalog listings by brand, secure checkout, order tracking, admin inventory management, and real-time order and promo alerts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
