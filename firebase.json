@@ -1,7 +1,7 @@
 {
   "firestore": [
     {
-      "database": "ai-studio-android-akmobile-0546041a-74cc-41a0-ba19-db1afb23114f",
+      "database": "(default)",
       "rules": "firestore.rules"
     }
   ],
