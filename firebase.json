@@ -1,47 +1,17 @@
 {
-  "project_info": {
-    "project_number": "292121317645",
-    "project_id": "gen-lang-client-0634914836",
-    "storage_bucket": "gen-lang-client-0634914836.firebasestorage.app"
-  },
-  "client": [
+  "firestore": [
     {
-      "client_info": {
-        "mobilesdk_app_id": "1:292121317645:android:89b75f139b83c81ab12044",
-        "android_client_info": {
-          "package_name": "com.aistudio.akmobileshop.xqrmzt"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "292121317645-kmp6cljoui1ufma95d0m9tk0aaieboid.apps.googleusercontent.com",
-          "client_type": 1,
-          "android_info": {
-            "package_name": "com.aistudio.akmobileshop.xqrmzt",
-            "certificate_hash": "e68991dce4f37596b9a5e916a4dd5641c56603ed"
-          }
-        },
-        {
-          "client_id": "292121317645-l46pqmn1jvgslj0vdhvufiqnees01bco.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
-      "api_key": [
-        {
-          "current_key": "AIzaSyAPgsJiZukAySBc4c5Tj6hPCSpJRyl_1QU"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "292121317645-l46pqmn1jvgslj0vdhvufiqnees01bco.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
-        }
-      }
+      "database": "ai-studio-android-akmobile-0546041a-74cc-41a0-ba19-db1afb23114f",
+      "rules": "firestore.rules"
     }
   ],
-  "configuration_version": "1"
+  "emulators": {
+    "firestore": {
+      "host": "127.0.0.1",
+      "port": 8085
+    },
+    "ui": {
+      "enabled": false
+    }
+  }
 }

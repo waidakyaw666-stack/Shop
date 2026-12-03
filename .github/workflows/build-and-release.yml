@@ -65,11 +65,20 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if [ ! -f app/google-services.json ]; then
-            if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
-              printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '[:space:]' | base64 -d > app/google-services.json
-            elif [ -n "$GOOGLE_SERVICES_JSON" ]; then
-              printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+            RAW_GS="${GOOGLE_SERVICES_JSON:-$GOOGLE_SERVICES_JSON_BASE64}"
+            if [ -n "$RAW_GS" ]; then
+              FIRST_CHAR="$(printf '%s' "$RAW_GS" | tr -d '[:space:]' | cut -c1)"
+              if [ "$FIRST_CHAR" = "{" ]; then
+                printf '%s' "$RAW_GS" > app/google-services.json
+              else
+                printf '%s' "$RAW_GS" | tr -d '[:space:]' | base64 -d > app/google-services.json
+              fi
+              echo "Restored app/google-services.json from GitHub secret ($(wc -c < app/google-services.json) bytes)."
+            else
+              echo "WARNING: Neither app/google-services.json nor GOOGLE_SERVICES_JSON secret was found."
             fi
+          else
+            echo "Using repository app/google-services.json ($(wc -c < app/google-services.json) bytes)."
           fi
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
             printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > my-upload-key.jks
