@@ -92,6 +92,9 @@ jobs:
             cp app/build/outputs/apk/debug/app-debug.apk ak-mobile-shop-debug.apk
             cp app/build/outputs/bundle/debug/app-debug.aab ak-mobile-shop-debug.aab
           fi
+          BUILT_APK="$(ls ak-mobile-shop-*.apk | head -n 1)"
+          echo "=== Signing Certificate for $BUILT_APK ==="
+          keytool -printcert -jarfile "$BUILT_APK" | grep -E "Owner:|SHA1:|SHA256:" || true
 
       - name: Upload APK & AAB artifacts
         uses: actions/upload-artifact@v4

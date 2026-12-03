@@ -3,7 +3,10 @@ package com.example.auth
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Log
+import java.security.MessageDigest
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -92,6 +95,26 @@ private fun resolveWebClientId(context: Context): String? {
     if (resId == 0) return null
     return runCatching { context.getString(resId) }.getOrNull()?.takeIf { it.isNotBlank() }
 }
+
+private fun getAppSigningSha1(context: Context): String? = runCatching {
+    val pm = context.packageManager
+    val pkg = context.packageName
+    val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        val info = pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES)
+        val signingInfo = info.signingInfo ?: return null
+        if (signingInfo.hasMultipleSigners()) {
+            signingInfo.apkContentsSigners
+        } else {
+            signingInfo.signingCertificateHistory
+        }
+    } else {
+        @Suppress("DEPRECATION")
+        pm.getPackageInfo(pkg, PackageManager.GET_SIGNATURES).signatures
+    }
+    val certBytes = signatures?.firstOrNull()?.toByteArray() ?: return null
+    val digest = MessageDigest.getInstance("SHA-1").digest(certBytes)
+    digest.joinToString(":") { byte -> "%02X".format(byte) }
+}.getOrNull()
 
 fun attemptAutoSignIn(
     context: Context,
@@ -207,6 +230,7 @@ fun AuthScreen(
     val systemDark = isSystemInDarkTheme()
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
+    val installedSha1 = remember(context) { getAppSigningSha1(context) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -385,17 +409,19 @@ fun AuthScreen(
                                 },
                                 onAuthError = { msg ->
                                     isLoading = false
-                                    errorMessage = msg
+                                    val shaHint = installedSha1?.let { "\nInstalled SHA-1: $it" }.orEmpty()
+                                    errorMessage = "$msg$shaHint"
                                 },
                                 scope = scope,
                                 onAuthCancelled = { detail ->
                                     isLoading = false
+                                    val shaHint = installedSha1?.let { "\nInstalled SHA-1: $it" }.orEmpty()
                                     errorMessage = buildString {
                                         append("Google Sign-In did not complete.")
                                         if (!detail.isNullOrBlank()) {
                                             append(" ($detail)")
                                         }
-                                        append(" If you selected an account and it returned here, add your app's SHA-1 fingerprint in Firebase Console.")
+                                        append(" Make sure this exact SHA-1 is added in Firebase Console and OAuth consent screen is published:$shaHint")
                                     }
                                 }
                             )
