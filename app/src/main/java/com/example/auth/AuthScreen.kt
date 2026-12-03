@@ -119,7 +119,7 @@ fun attemptAutoSignIn(
         .build()
     scope.launch {
         try {
-            val activity = context as? Activity
+            val activity = context.findActivity()
             val cred = credentialManager.getCredential(activity ?: context, request).credential
             if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
@@ -140,7 +140,7 @@ fun onGoogleSignInClicked(
     onAuthSuccess: () -> Unit,
     onAuthError: (String) -> Unit,
     scope: CoroutineScope,
-    onAuthCancelled: () -> Unit = {}
+    onAuthCancelled: (String?) -> Unit = {}
 ) {
     val clientId = resolveWebClientId(context)
     if (clientId == null) {
@@ -153,7 +153,7 @@ fun onGoogleSignInClicked(
         .build()
     scope.launch {
         try {
-            val activity = context as? Activity
+            val activity = context.findActivity()
                 ?: throw IllegalStateException("Activity context required for Google Sign-In.")
             val cred = credentialManager.getCredential(activity, request).credential
             if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
@@ -165,10 +165,10 @@ fun onGoogleSignInClicked(
             }
         } catch (e: GetCredentialCancellationException) {
             Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
-            onAuthCancelled()
+            onAuthCancelled(e.message)
         } catch (e: Exception) {
             Log.e("Auth", "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "Sign in failed. Please try again.")
+            onAuthError(e.localizedMessage ?: e.message ?: "Sign in failed. Please try again.")
         }
     }
 }
@@ -388,8 +388,15 @@ fun AuthScreen(
                                     errorMessage = msg
                                 },
                                 scope = scope,
-                                onAuthCancelled = {
+                                onAuthCancelled = { detail ->
                                     isLoading = false
+                                    errorMessage = buildString {
+                                        append("Google Sign-In did not complete.")
+                                        if (!detail.isNullOrBlank()) {
+                                            append(" ($detail)")
+                                        }
+                                        append(" If you selected an account and it returned here, add your app's SHA-1 fingerprint in Firebase Console.")
+                                    }
                                 }
                             )
                         },
