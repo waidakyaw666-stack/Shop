@@ -113,12 +113,7 @@ fun AppContent() {
                             "APPLICATION_KEY missing from CreationExtras"
                         }
                         val databaseId = app.getString(R.string.firestore_database_id)
-                        val projectId = FirebaseApp.getInstance().options.projectId
-                        val db = if (projectId == "gen-lang-client-0634914836") {
-                            FirebaseFirestore.getInstance(databaseId)
-                        } else {
-                            FirebaseFirestore.getInstance()
-                        }
+                        val db = FirebaseFirestore.getInstance(databaseId)
                         val repo = ShopRepository(db = db, auth = Firebase.auth)
                         val notifManager = ShopNotificationManager(app)
                         ShopViewModel(

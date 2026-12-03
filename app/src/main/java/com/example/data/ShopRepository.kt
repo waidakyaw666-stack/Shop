@@ -34,13 +34,9 @@ class ShopRepository(
     private val auth: FirebaseAuth = com.google.firebase.Firebase.auth
 ) {
     constructor(context: Context) : this(
-        if (com.google.firebase.FirebaseApp.getInstance().options.projectId == "gen-lang-client-0634914836") {
-            FirebaseFirestore.getInstance(
-                context.applicationContext.getString(R.string.firestore_database_id)
-            )
-        } else {
-            FirebaseFirestore.getInstance()
-        }
+        FirebaseFirestore.getInstance(
+            context.applicationContext.getString(R.string.firestore_database_id)
+        )
     )
 
     private fun requireUserId(): String {
